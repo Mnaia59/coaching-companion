@@ -1,0 +1,76 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { ArrowLeft, Plus } from "lucide-react";
+import { AppShell } from "@/components/site-header";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useStore } from "@/lib/store";
+
+export const Route = createFileRoute("/clients/$clientId")({
+  head: () => ({
+    meta: [
+      { title: "Client — CoachNotes" },
+      { name: "description", content: "Client details and session notes." },
+      { property: "og:title", content: "Client — CoachNotes" },
+      { property: "og:description", content: "Client details and session notes." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: ClientPage,
+});
+
+function ClientPage() {
+  const { clientId } = Route.useParams();
+  const { clients, notes, addNote } = useStore();
+  const [adding, setAdding] = useState(false);
+  const client = clients.find((c) => c.id === clientId);
+  if (!client) {
+    return (<AppShell><p className="text-muted-foreground">Client not found.</p><Link to="/dashboard" className="text-primary">Back to clients</Link></AppShell>);
+  }
+  const list = notes.filter((n) => n.clientId === client.id);
+  return (
+    <AppShell>
+      <Link to="/dashboard" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />All clients</Link>
+      <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+        <aside className="h-fit rounded-xl border border-border bg-card p-5">
+          <h1 className="font-display text-2xl font-semibold">{client.name}</h1>
+          <dl className="mt-4 space-y-3 text-sm">
+            {([["Email", client.email], ["Phone", client.phone], ["Goal", client.goal], ["Client since", client.startedOn]] as const).map(([k, v]) => (
+              <div key={k}><dt className="text-muted-foreground">{k}</dt><dd className="break-words">{v || "—"}</dd></div>
+            ))}
+          </dl>
+        </aside>
+        <section>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-display text-xl font-semibold">Session notes</h2>
+            {!adding && <Button onClick={() => setAdding(true)}><Plus className="size-4" />Add note</Button>}
+          </div>
+          {adding && (
+            <form className="mb-4 space-y-3 rounded-xl border border-border bg-card p-4" onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              addNote({ clientId: client.id, title: String(f.get("title")), body: String(f.get("body")) });
+              setAdding(false);
+            }}>
+              <div className="space-y-1.5"><Label htmlFor="title">Title</Label><Input id="title" name="title" required /></div>
+              <div className="space-y-1.5"><Label htmlFor="body">Notes</Label><Textarea id="body" name="body" rows={5} required /></div>
+              <div className="flex gap-2"><Button type="submit">Save note</Button><Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
+            </form>
+          )}
+          <div className="space-y-3">
+            {list.map((n) => (
+              <article key={n.id} className="rounded-xl border border-border bg-card p-4">
+                <div className="flex items-baseline justify-between gap-3"><h3 className="font-medium">{n.title}</h3><time className="shrink-0 text-xs text-muted-foreground">{n.date}</time></div>
+                <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{n.body}</p>
+              </article>
+            ))}
+            {list.length === 0 && !adding && <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No notes yet.</p>}
+          </div>
+        </section>
+      </div>
+    </AppShell>
+  );
+}

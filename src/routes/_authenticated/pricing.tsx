@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { AppShell } from "@/components/site-header";
 import { PricingCards } from "@/components/pricing-cards";
-import { useStore } from "@/lib/store";
+import { useSession } from "@/lib/use-session";
 
-export const Route = createFileRoute("/pricing")({
+export const Route = createFileRoute("/_authenticated/pricing")({
   head: () => ({
     meta: [
       { title: "Pricing — CoachNotes" },
@@ -18,13 +19,15 @@ export const Route = createFileRoute("/pricing")({
 });
 
 function Pricing() {
-  const { plan, setPlan } = useStore();
+  const { plan } = useSession();
+  const [notice, setNotice] = useState(false);
   return (
     <AppShell>
       <div className="mx-auto max-w-3xl">
         <h1 className="font-display text-3xl font-semibold">Plans</h1>
-        <p className="mb-8 mt-1 text-muted-foreground">You're on the <strong className="text-foreground">{plan === "pro" ? "Pro" : "Free"}</strong> plan. Payments aren't connected yet — switching is a demo.</p>
-        <PricingCards current={plan} onChoose={setPlan} />
+        <p className="mb-8 mt-1 text-muted-foreground">You're on the <strong className="text-foreground">{plan === "pro" ? "Pro" : "Free"}</strong> plan. Payments aren't connected yet, so plans can't be changed here.</p>
+        {notice && <p role="status" className="mb-6 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">Upgrading is not available yet. Payments are coming soon.</p>}
+        <PricingCards current={plan} onChoose={() => setNotice(true)} />
       </div>
     </AppShell>
   );

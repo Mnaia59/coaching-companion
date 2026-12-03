@@ -1,28 +1,62 @@
 import { Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "./site-header";
 
 export function AuthForm({ mode }: { mode: "signup" | "login" }) {
   const navigate = useNavigate();
   const signup = mode === "signup";
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const email = String(f.get("email"));
+    const password = String(f.get("password"));
+    setBusy(true);
+    setError(null);
+    if (signup) {
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/dashboard` } });
+      setBusy(false);
+      if (error) return setError(error.message);
+      if (data.session) return navigate({ to: "/dashboard" });
+      setSentTo(email);
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      setBusy(false);
+      if (error) return setError(error.message);
+      navigate({ to: "/dashboard" });
+    }
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center"><Logo /></div>
-        <form className="space-y-4 rounded-xl border border-border bg-card p-6"
-          onSubmit={(e) => { e.preventDefault(); navigate({ to: "/dashboard" }); }}>
-          <h1 className="font-display text-2xl font-semibold">{signup ? "Create your account" : "Welcome back"}</h1>
-          {signup && (<div className="space-y-1.5"><Label htmlFor="name">Name</Label><Input id="name" required /></div>)}
-          <div className="space-y-1.5"><Label htmlFor="email">Email</Label><Input id="email" type="email" required /></div>
-          <div className="space-y-1.5"><Label htmlFor="password">Password</Label><Input id="password" type="password" required /></div>
-          <Button type="submit" className="w-full">{signup ? "Sign up" : "Log in"}</Button>
-          <p className="text-center text-sm text-muted-foreground">
-            {signup ? "Already have an account? " : "New to CoachNotes? "}
-            <Link to={signup ? "/login" : "/signup"} className="font-medium text-primary hover:underline">{signup ? "Log in" : "Sign up"}</Link>
-          </p>
-        </form>
+        {sentTo ? (
+          <div className="space-y-3 rounded-xl border border-border bg-card p-6 text-center">
+            <h1 className="font-display text-2xl font-semibold">Check your email</h1>
+            <p className="text-sm text-muted-foreground">We sent a confirmation link to <strong className="text-foreground">{sentTo}</strong>. Click it to finish creating your account, then log in.</p>
+            <Link to="/login" className="text-sm font-medium text-primary hover:underline">Go to log in</Link>
+          </div>
+        ) : (
+          <form className="space-y-4 rounded-xl border border-border bg-card p-6" onSubmit={onSubmit}>
+            <h1 className="font-display text-2xl font-semibold">{signup ? "Create your account" : "Welcome back"}</h1>
+            <div className="space-y-1.5"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" autoComplete="email" required /></div>
+            <div className="space-y-1.5"><Label htmlFor="password">Password</Label><Input id="password" name="password" type="password" autoComplete={signup ? "new-password" : "current-password"} minLength={6} required /></div>
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            <Button type="submit" className="w-full" disabled={busy}>{busy ? "Please wait…" : signup ? "Sign up" : "Log in"}</Button>
+            <p className="text-center text-sm text-muted-foreground">
+              {signup ? "Already have an account? " : "New to CoachNotes? "}
+              <Link to={signup ? "/login" : "/signup"} className="font-medium text-primary hover:underline">{signup ? "Log in" : "Sign up"}</Link>
+            </p>
+          </form>
+        )}
       </div>
     </div>
   );

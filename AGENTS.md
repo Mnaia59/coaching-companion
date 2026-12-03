@@ -30,5 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Mock data lives in src/lib/mock-data.ts and in-memory state in src/lib/store.tsx (React context); why: front end only until a backend is requested.
+- Data is read/written from the browser with the Supabase client + React Query (src/lib/data.ts); RLS enforces ownership. why: simple app, RLS is the security boundary.
+- Protected pages live under src/routes/_authenticated/ (ssr:false gate, redirects to /login); profile comes from route context via useSession(). why: session lives in browser storage.
+- Admin = profiles.is_admin (user's choice), editable only via SQL; the free 3-client limit is also enforced by a DB trigger. why: client checks can be bypassed.
 - Plan limits live in src/lib/plan.ts (canAddClient); why: one tested source for the free-tier rule.

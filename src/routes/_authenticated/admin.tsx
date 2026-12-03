@@ -1,10 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { mockUsers } from "@/lib/mock-data";
+import { allProfilesQuery, formatDate } from "@/lib/data";
 
-export const Route = createFileRoute("/admin")({
+export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
       { title: "Admin — CoachNotes" },
@@ -19,21 +20,20 @@ export const Route = createFileRoute("/admin")({
 });
 
 function Admin() {
+  const { data: users = [] } = useQuery(allProfilesQuery());
   return (
     <AppShell>
       <h1 className="font-display text-3xl font-semibold">All users</h1>
-      <p className="mb-6 mt-1 text-sm text-muted-foreground">{mockUsers.length} users · {mockUsers.filter((u) => u.plan === "pro").length} on Pro</p>
+      <p className="mb-6 mt-1 text-sm text-muted-foreground">{users.length} users · {users.filter((u) => u.plan === "pro").length} on Pro</p>
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <Table>
-          <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Plan</TableHead><TableHead className="text-right">Clients</TableHead><TableHead>Joined</TableHead></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead>Email</TableHead><TableHead>Plan</TableHead><TableHead>Joined</TableHead></TableRow></TableHeader>
           <TableBody>
-            {mockUsers.map((u) => (
+            {users.map((u) => (
               <TableRow key={u.id}>
-                <TableCell className="font-medium whitespace-nowrap">{u.name}{u.role === "admin" && <Badge variant="outline" className="ml-2">admin</Badge>}</TableCell>
-                <TableCell className="text-muted-foreground">{u.email}</TableCell>
+                <TableCell className="font-medium">{u.email}{u.is_admin && <Badge variant="outline" className="ml-2">admin</Badge>}</TableCell>
                 <TableCell><Badge variant={u.plan === "pro" ? "default" : "secondary"}>{u.plan === "pro" ? "Pro" : "Free"}</Badge></TableCell>
-                <TableCell className="text-right">{u.clients}</TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground">{u.joined}</TableCell>
+                <TableCell className="whitespace-nowrap text-muted-foreground">{formatDate(u.created_at)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

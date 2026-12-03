@@ -6,10 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useStore } from "@/lib/store";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { clientsQuery, isFreeLimitError, noteCountsQuery } from "@/lib/data";
+import { useSession } from "@/lib/use-session";
 import { canAddClient, FREE_CLIENT_LIMIT } from "@/lib/plan";
 
-export const Route = createFileRoute("/dashboard")({
+export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
       { title: "Clients — CoachNotes" },
@@ -24,9 +27,21 @@ export const Route = createFileRoute("/dashboard")({
 });
 
 function Dashboard() {
-  const { clients, notes, plan, addClient } = useStore();
+  const { plan, user } = useSession();
+  const qc = useQueryClient();
+  const { data: clients = [], isLoading } = useQuery(clientsQuery());
+  const { data: counts = {} } = useQuery(noteCountsQuery());
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const allowed = canAddClient(plan, clients.length);
+  const add = useMutation({
+    mutationFn: async (c: { name: string; email: string; phone: string; goal: string }) => {
+      const { error } = await supabase.from("clients").insert({ ...c, owner_id: user.id });
+      if (error) throw error;
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["clients"] }); setOpen(false); },
+    onError: (e) => setError(isFreeLimitError(e) ? `The Free plan allows up to ${FREE_CLIENT_LIMIT} clients. Upgrade to Pro to add more.` : "Couldn't save this client. Please try again."),
+  });
   return (
     <AppShell>
       <div className="mb-6 flex items-end justify-between gap-4">
@@ -45,14 +60,15 @@ function Dashboard() {
             <form className="space-y-3" onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
-              addClient({ name: String(f.get("name")), email: String(f.get("email")), phone: String(f.get("phone")), goal: String(f.get("goal")) });
-              setOpen(false);
+              setError(null);
+              add.mutate({ name: String(f.get("name")), email: String(f.get("email")), phone: String(f.get("phone")), goal: String(f.get("goal")) });
             }}>
               <div className="space-y-1.5"><Label htmlFor="name">Name</Label><Input id="name" name="name" required /></div>
               <div className="space-y-1.5"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" /></div>
               <div className="space-y-1.5"><Label htmlFor="phone">Phone</Label><Input id="phone" name="phone" /></div>
               <div className="space-y-1.5"><Label htmlFor="goal">Main goal</Label><Input id="goal" name="goal" /></div>
-              <Button type="submit" className="w-full">Save client</Button>
+              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+              <Button type="submit" className="w-full" disabled={add.isPending}>Save client</Button>
             </form>
           </DialogContent>
         </Dialog>
@@ -72,12 +88,13 @@ function Dashboard() {
                 <p className="truncate text-sm text-muted-foreground">{c.goal || c.email}</p>
               </div>
               <span className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
-                {notes.filter((n) => n.clientId === c.id).length} notes <ChevronRight className="size-4" />
+                {counts[c.id] ?? 0} notes <ChevronRight className="size-4" />
               </span>
             </Link>
           </li>
         ))}
-        {clients.length === 0 && <li className="p-8 text-center text-muted-foreground">No clients yet.</li>}
+        {isLoading && <li className="p-8 text-center text-muted-foreground">Loading…</li>}
+        {!isLoading && clients.length === 0 && <li className="p-8 text-center text-muted-foreground">No clients yet.</li>}
       </ul>
     </AppShell>
   );

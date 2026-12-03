@@ -52,7 +52,7 @@ function Index() {
         </div>
       </section>
       <section className="mx-auto max-w-3xl px-4 py-20">
-        <h2 className="mb-10 text-center font-display text-3xl font-semibold">Simple pricing</h2>
+        <h2 id="pricing" className="mb-10 scroll-mt-20 text-center font-display text-3xl font-semibold">Simple pricing</h2>
         <PricingCards />
       </section>
       <footer className="border-t border-border py-8 text-center text-sm text-muted-foreground">© 2026 CoachNotes</footer>

@@ -34,3 +34,6 @@ use the editor.
 - Protected pages live under src/routes/_authenticated/ (ssr:false gate, redirects to /login); profile comes from route context via useSession(). why: session lives in browser storage.
 - Admin = profiles.is_admin (user's choice), editable only via SQL; the free 3-client limit is also enforced by a DB trigger. why: client checks can be bypassed.
 - Plan limits live in src/lib/plan.ts (canAddClient); why: one tested source for the free-tier rule.
+
+- Stripe billing is BYO keys (user's choice): checkout is a server fn (src/lib/billing.functions.ts), webhook is /api/public/stripe-webhook (signature-verified); secrets STRIPE_SECRET_KEY, STRIPE_PRICE_ID, STRIPE_WEBHOOK_SECRET. why: new Supabase Edge Functions are blocked on this TanStack stack.
+- start.ts functionMiddleware attaches the Supabase bearer token (src/lib/attach-auth.ts). why: requireSupabaseAuth server fns need it.

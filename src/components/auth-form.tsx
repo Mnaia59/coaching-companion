@@ -7,18 +7,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "./site-header";
 
 // Never show Supabase's raw error text: it can reveal whether an email has an account.
-type AuthErrorLike = { code?: string; status?: number };
+type AuthErrorLike = { code?: string | undefined; status?: number | undefined };
 
 function isRateLimited(error: AuthErrorLike) {
   return error.status === 429 || (error.code?.startsWith("over_") ?? false);
 }
 
-export function loginErrorMessage(error: AuthErrorLike) {
+function loginErrorMessage(error: AuthErrorLike) {
   if (isRateLimited(error)) return "Too many attempts. Please wait a few minutes and try again.";
   return "Email or password is incorrect.";
 }
 
-export function signupErrorMessage(error: AuthErrorLike) {
+function signupErrorMessage(error: AuthErrorLike) {
   if (error.code === "weak_password") return "Please choose a stronger password (at least 6 characters).";
   if (isRateLimited(error)) return "Too many attempts. Please wait a few minutes and try again.";
   return "We couldn't create your account. Please check your details and try again.";
@@ -35,7 +35,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function AuthForm({ mode, notice }: { mode: "signup" | "login"; notice?: string }) {
+export function AuthForm({ mode, notice }: { mode: "signup" | "login"; notice?: string | undefined }) {
   const navigate = useNavigate();
   const signup = mode === "signup";
   const [error, setError] = useState<string | null>(null);

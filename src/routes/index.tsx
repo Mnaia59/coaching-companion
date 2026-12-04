@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Lock, NotebookPen, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PublicHeader } from "@/components/site-header";
+import { PublicHeader, SiteFooter } from "@/components/site-header";
 import { PricingCards } from "@/components/pricing-cards";
 
 export const Route = createFileRoute("/")({
@@ -55,7 +55,7 @@ function Index() {
         <h2 id="pricing" className="mb-10 scroll-mt-20 text-center font-display text-3xl font-semibold">Simple pricing</h2>
         <PricingCards />
       </section>
-      <footer className="border-t border-border py-8 text-center text-sm text-muted-foreground">© 2026 CoachNotes</footer>
+      <SiteFooter />
     </div>
   );
 }

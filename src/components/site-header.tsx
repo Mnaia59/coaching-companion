@@ -27,6 +27,18 @@ export function PublicHeader() {
   );
 }
 
+export function SiteFooter() {
+  return (
+    <footer className="border-t border-border py-8 text-center text-sm text-muted-foreground">
+      <nav className="mb-2 flex justify-center gap-4">
+        <Link to="/privacy" className="hover:text-foreground hover:underline">Privacy</Link>
+        <Link to="/terms" className="hover:text-foreground hover:underline">Terms</Link>
+      </nav>
+      © 2026 CoachNotes
+    </footer>
+  );
+}
+
 const appLinks = [
   { to: "/dashboard", label: "Clients" },
   { to: "/pricing", label: "Upgrade" },

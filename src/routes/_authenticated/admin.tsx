@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { allProfilesQuery, formatDate } from "@/lib/data";
+import { formatDate } from "@/lib/data";
+import { supabaseAdminBrowser } from "@/integrations/supabase/admin-client";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -20,7 +21,17 @@ export const Route = createFileRoute("/_authenticated/admin")({
 });
 
 function Admin() {
-  const { data: users = [] } = useQuery(allProfilesQuery());
+  const { data: users = [] } = useQuery({
+    queryKey: ["admin-profiles"],
+    queryFn: async () => {
+      const { data, error } = await supabaseAdminBrowser
+        .from("profiles")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
   return (
     <AppShell>
       <h1 className="font-display text-3xl font-semibold">All users</h1>

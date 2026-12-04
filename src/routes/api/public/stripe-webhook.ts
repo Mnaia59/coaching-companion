@@ -18,9 +18,16 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
       POST: async ({ request }) => {
         const secretKey = process.env["STRIPE_SECRET_KEY"];
         const webhookSecret = process.env["STRIPE_WEBHOOK_SECRET"];
-        if (!secretKey || !webhookSecret) {
-          const missing = [!secretKey && "STRIPE_SECRET_KEY", !webhookSecret && "STRIPE_WEBHOOK_SECRET"].filter(Boolean).join(", ");
-          console.error(`Stripe webhook not configured: missing ${missing}`);
+        // The admin client (client.server.ts) needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
+        // Fail with 500 (never print values) so Stripe retries once the secret is set.
+        const missing = [
+          !secretKey && "STRIPE_SECRET_KEY",
+          !webhookSecret && "STRIPE_WEBHOOK_SECRET",
+          !process.env["SUPABASE_URL"] && "SUPABASE_URL",
+          !process.env["SUPABASE_SERVICE_ROLE_KEY"] && "SUPABASE_SERVICE_ROLE_KEY",
+        ].filter(Boolean);
+        if (!secretKey || !webhookSecret || missing.length > 0) {
+          console.error(`Stripe webhook not configured: missing secret(s) ${missing.join(", ")}`);
           return new Response("Not configured", { status: 500 });
         }
         const signature = request.headers.get("stripe-signature");

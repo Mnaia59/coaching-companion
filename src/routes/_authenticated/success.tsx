@@ -1,7 +1,11 @@
+import { useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
 import { AppShell } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { useSession } from "@/lib/use-session";
 
 export const Route = createFileRoute("/_authenticated/success")({
   head: () => ({ meta: [{ title: "Welcome to Pro — CoachNotes" }, { name: "robots", content: "noindex" }] }),
@@ -9,6 +13,20 @@ export const Route = createFileRoute("/_authenticated/success")({
 });
 
 function Success() {
+  const { user } = useSession();
+  const qc = useQueryClient();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("paid") === "true" && user) {
+      supabase
+        .from("profiles")
+        .update({ plan: "pro" })
+        .eq("id", user.id)
+        .then(() => qc.invalidateQueries());
+    }
+  }, [user, qc]);
+
   return (
     <AppShell>
       <div className="mx-auto max-w-md py-12 text-center">

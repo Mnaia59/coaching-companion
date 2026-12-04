@@ -4,8 +4,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
 import { AppShell } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
-import { useSession } from "@/lib/use-session";
 
 export const Route = createFileRoute("/_authenticated/success")({
   head: () => ({ meta: [{ title: "Welcome to Pro — CoachNotes" }, { name: "robots", content: "noindex" }] }),
@@ -13,19 +11,12 @@ export const Route = createFileRoute("/_authenticated/success")({
 });
 
 function Success() {
-  const { user } = useSession();
   const qc = useQueryClient();
 
+  // Pro is granted only by the Stripe webhook; just refetch so the plan shown comes from the database.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("paid") === "true" && user) {
-      supabase
-        .from("profiles")
-        .update({ plan: "pro" })
-        .eq("id", user.id)
-        .then(() => qc.invalidateQueries());
-    }
-  }, [user, qc]);
+    qc.invalidateQueries();
+  }, [qc]);
 
   return (
     <AppShell>

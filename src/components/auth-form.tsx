@@ -6,6 +6,24 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "./site-header";
 
+// Never show Supabase's raw error text: it can reveal whether an email has an account.
+type AuthErrorLike = { code?: string; status?: number };
+
+function isRateLimited(error: AuthErrorLike) {
+  return error.status === 429 || (error.code?.startsWith("over_") ?? false);
+}
+
+export function loginErrorMessage(error: AuthErrorLike) {
+  if (isRateLimited(error)) return "Too many attempts. Please wait a few minutes and try again.";
+  return "Email or password is incorrect.";
+}
+
+export function signupErrorMessage(error: AuthErrorLike) {
+  if (error.code === "weak_password") return "Please choose a stronger password (at least 6 characters).";
+  if (isRateLimited(error)) return "Too many attempts. Please wait a few minutes and try again.";
+  return "We couldn't create your account. Please check your details and try again.";
+}
+
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
@@ -34,13 +52,13 @@ export function AuthForm({ mode, notice }: { mode: "signup" | "login"; notice?: 
     if (signup) {
       const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/dashboard` } });
       setBusy(false);
-      if (error) return setError(error.message);
+      if (error) return setError(signupErrorMessage(error));
       if (data.session) return navigate({ to: "/dashboard" });
       setSentTo(email);
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       setBusy(false);
-      if (error) return setError(error.message);
+      if (error) return setError(loginErrorMessage(error));
       navigate({ to: "/dashboard" });
     }
   }

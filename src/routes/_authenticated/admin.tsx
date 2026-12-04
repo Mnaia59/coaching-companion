@@ -7,6 +7,10 @@ import { formatDate } from "@/lib/data";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/admin")({
+  // UI guard only; the database admin read policy is the real lock.
+  beforeLoad: ({ context }) => {
+    if (!context.profile?.is_admin) throw redirect({ to: "/dashboard" });
+  },
   head: () => ({
     meta: [
       { title: "Admin — CoachNotes" },

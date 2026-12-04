@@ -4,12 +4,24 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const secretKey = process.env["STRIPE_SECRET_KEY"];
+        const webhookSecret = process.env["STRIPE_WEBHOOK_SECRET"];
+        if (!secretKey || !webhookSecret) {
+          const missing = [!secretKey && "STRIPE_SECRET_KEY", !webhookSecret && "STRIPE_WEBHOOK_SECRET"].filter(Boolean).join(", ");
+          console.error(`Stripe webhook not configured: missing ${missing}`);
+          return new Response("Not configured", { status: 500 });
+        }
+        const signature = request.headers.get("stripe-signature");
+        if (!signature) return new Response("Missing signature", { status: 400 });
+
+        const { default: Stripe } = await import("stripe");
+        const stripe = new Stripe(secretKey);
         const body = await request.text();
         let event;
         try {
-          event = JSON.parse(body);
+          event = await stripe.webhooks.constructEventAsync(body, signature, webhookSecret);
         } catch {
-          return new Response("Invalid payload", { status: 400 });
+          return new Response("Invalid signature", { status: 400 });
         }
 
         if (event.type === "checkout.session.completed") {

@@ -1,26 +1,35 @@
-# Coaching Companion
+# CoachNotes — practice rescue of an AI-built app
 
-Build the front end only for "CoachNotes", a simple web app for life coaches to keep a private list of their clients and session notes.
-Pages: Landing page (short hero, 3 features, pricing section: Free = up to 3 clients, Pro = $9/month unlimited clients), Sign up, Log in, Dashboard (list of clients with "Add client" button), Client page (client details + list of session notes + "Add note"), Pricing/Upgrade page, Account page, Admin page (table of all users).
-Use mock data for now. Do NOT add a backend, database or authentication yet, and do NOT enable Lovable Cloud. Clean, simple design, mobile friendly.
+> **Practice project, not client work.** I built this coaching app with Lovable the way a non-technical founder would, added 6 typical "quick fix" mistakes AI tools make after many prompts, then audited and fixed it.
 
-This project was built with [Lovable](https://lovable.dev).
+**Live demo:** https://coachnotes-demo.lovable.app
 
-## Build with Lovable
+## The app
+Coaches keep a private list of clients and session notes. Free plan (3 clients) and Pro ($9/month with Stripe Checkout).
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/c9e82916-e9b1-4960-b67c-5c6fbd5bc560).
+## Before → after (tested)
+| Check | Before | After |
+|---|---|---|
+| Visitor not logged in reads private notes | yes | refused |
+| User gives himself Pro or admin | yes | refused |
+| Fake payment message | accepted | refused (signature checked) |
+| Cancelled subscription | stays Pro | back to Free |
+| Free plan limit | screen only | enforced by the database |
+| Missing payment secret | silent failure | clear error + setup guide |
+| Password reset / legal pages | missing | added |
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+## How it was fixed
+- Separate branch, one commit per fix, reviewed, then merged (the `planted-bugs` branch shows the "before" state; the key in it is fake).
+- All 6 Critical issues fixed and re-tested with the same database tests as before (rolled back after running).
+- Stripe webhook tested with 8 signed test events (fake secrets, no real account).
+- Build passing, TypeScript 0 errors.
 
-## Development
+## Demo notes
+- Stripe is not connected in this demo (it needs the owner's own Stripe account).
+- The `.env` file holds only public values (Supabase URL + publishable key). Data safety comes from Row Level Security, not from hiding these.
+- Setup for a real launch: docs/LAUNCH_SETUP.md
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Stack
+Lovable · React · TanStack Start · TypeScript · Tailwind · Supabase (Postgres, RLS, Auth) · Stripe Checkout + webhooks · Claude Code
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+Built by Mustapha Naia — I build, fix and launch web and mobile apps made with AI tools.
